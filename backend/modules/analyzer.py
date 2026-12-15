@@ -234,7 +234,7 @@ def analyze(test: EndpointTest) -> Optional[Finding]:
         "best_concurrent_success": best_concurrent,
     }
 
-    title = f"Possible {ep.category} race condition on {ep.method} {_short(ep.url)}"
+    title = f"Possible {ep.category} race condition"
     summary = (
         f"Under tight timing, {best_concurrent} identical requests were accepted "
         f"versus {baseline} for the sequential baseline. This pattern can indicate a "
