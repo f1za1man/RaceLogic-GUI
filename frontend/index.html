@@ -3,39 +3,38 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>RaceLogic — Business-Logic Race Condition Scanner</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <title>RACELOGIC // Business-Logic Race Condition Scanner</title>
   <link rel="stylesheet" href="/assets/css/styles.css" />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26'%3E%E2%9A%A1%3C/text%3E%3C/svg%3E" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='26' height='26' fill='none' stroke='%23c8f31e' stroke-width='2'/%3E%3Cline x1='16' y1='6' x2='16' y2='26' stroke='%23c8f31e' stroke-width='2'/%3E%3Cline x1='6' y1='16' x2='26' y2='16' stroke='%23c8f31e' stroke-width='2'/%3E%3C/svg%3E" />
 </head>
 <body>
   <div class="app">
     <!-- Sidebar -->
     <aside class="sidebar">
       <div class="brand">
-        <div class="brand-mark">⚡</div>
+        <div class="brand-mark"></div>
         <div>
           <div class="brand-name">RaceLogic</div>
-          <div class="brand-sub">GUI Edition</div>
+          <div class="brand-sub">Race Scanner</div>
         </div>
       </div>
       <nav class="nav">
         <button class="nav-item active" data-view="new">
-          <span class="nav-ico">◎</span> New Scan
+          <span class="nav-ix">01</span> New Scan
         </button>
         <button class="nav-item" data-view="list">
-          <span class="nav-ico">▤</span> Target List
+          <span class="nav-ix">02</span> Targets
         </button>
         <button class="nav-item" data-view="history">
-          <span class="nav-ico">◴</span> Scan History
+          <span class="nav-ix">03</span> History
         </button>
         <button class="nav-item" data-view="about">
-          <span class="nav-ico">ⓘ</span> About
+          <span class="nav-ix">04</span> About
         </button>
       </nav>
       <div class="sidebar-foot">
         <div class="status-dot" id="serverDot"></div>
-        <span id="serverStatus">connecting…</span>
+        <span id="serverStatus">connecting</span>
       </div>
     </aside>
 
@@ -44,10 +43,11 @@
       <!-- ============ NEW SCAN VIEW ============ -->
       <section class="view active" id="view-new">
         <header class="view-head">
+          <div class="kicker">RaceLogic / Session Config</div>
           <h1>New Scan</h1>
-          <p>Give RaceLogic a single URL. It crawls the target, discovers API
-             endpoints, classifies the sensitive ones, and tests them for
-             business-logic race conditions.</p>
+          <p>Supply one authorized URL. The engine crawls the target, discovers
+             API endpoints, classifies the sensitive operations, and tests them
+             for business-logic race conditions.</p>
         </header>
 
         <div class="grid-2">
@@ -59,7 +59,7 @@
             </label>
             <label class="field">
               <span>Label <em>(optional)</em></span>
-              <input type="text" id="label" placeholder="Juice Shop — coupon test" />
+              <input type="text" id="label" placeholder="juice-shop coupon test" />
             </label>
 
             <h3 class="sub-title">Authentication</h3>
@@ -147,9 +147,10 @@
       <!-- ============ TARGET LIST VIEW ============ -->
       <section class="view" id="view-list">
         <header class="view-head">
-          <h1>Target List</h1>
-          <p>Saved targets you can re-scan with one click. Add entries from the
-             New Scan screen with “Save to list”.</p>
+          <div class="kicker">RaceLogic / Saved Targets</div>
+          <h1>Targets</h1>
+          <p>Saved targets you can re-scan with one action. Add entries from the
+             New Scan screen with "Save to list".</p>
         </header>
         <div id="targetList" class="card-list"></div>
       </section>
@@ -157,8 +158,9 @@
       <!-- ============ HISTORY VIEW ============ -->
       <section class="view" id="view-history">
         <header class="view-head">
-          <h1>Scan History</h1>
-          <p>Every scan this server has run. Click one to open its live view and
+          <div class="kicker">RaceLogic / Run Log</div>
+          <h1>History</h1>
+          <p>Every scan this server has run. Select one to open its live view and
              results.</p>
         </header>
         <div id="historyList" class="card-list"></div>
@@ -167,7 +169,8 @@
       <!-- ============ ABOUT VIEW ============ -->
       <section class="view" id="view-about">
         <header class="view-head">
-          <h1>About RaceLogic GUI</h1>
+          <div class="kicker">RaceLogic / Reference</div>
+          <h1>About</h1>
         </header>
         <div class="panel prose" id="aboutContent"></div>
       </section>

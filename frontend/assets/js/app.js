@@ -324,24 +324,29 @@ function renderFindings(findings) {
     return;
   }
   const order = { critical: 0, high: 1, medium: 2, low: 3, info: 4 };
+  const abbr = { critical: "CRIT", high: "HIGH", medium: "MED", low: "LOW", info: "INFO" };
   const sorted = [...findings].sort((a, b) => order[a.severity] - order[b.severity]);
   box.innerHTML = sorted.map((f) => `
     <div class="finding ${f.severity}">
-      <div class="f-meta">
-        <span class="sev-tag ${f.severity}">${f.severity}</span>
-        <span class="pill">${esc(f.category)}</span>
-        <span class="pill">${esc(f.confidence)}</span>
-        <span class="pill">${esc(f.cwe.join(", "))}</span>
+      <div class="f-top">
+        <div class="sev-rail ${f.severity}">${abbr[f.severity] || f.severity}</div>
+        <div class="f-body">
+          <h4>${esc(f.title)}</h4>
+          <div class="f-ep">${esc(f.method)} ${esc(f.endpoint)}</div>
+          <div class="f-meta">
+            <span class="pill">${esc(f.category)}</span>
+            <span class="pill">${esc(f.confidence)}</span>
+            <span class="pill">${esc(f.cwe.join(" "))}</span>
+          </div>
+          <p>${esc(f.summary)}</p>
+          <details><summary>Evidence &amp; recommendations</summary>
+            <strong>Evidence</strong>
+            <ul>${f.evidence.map((e) => `<li>${esc(e)}</li>`).join("")}</ul>
+            <strong>Recommendations</strong>
+            <ul>${f.recommendations.map((r) => `<li>${esc(r)}</li>`).join("")}</ul>
+          </details>
+        </div>
       </div>
-      <h4>${esc(f.title)}</h4>
-      <div class="mono" style="font-size:12px">${esc(f.method)} ${esc(f.endpoint)}</div>
-      <p>${esc(f.summary)}</p>
-      <details><summary>Evidence &amp; recommendations</summary>
-        <strong style="font-size:12px">Evidence</strong>
-        <ul>${f.evidence.map((e) => `<li>${esc(e)}</li>`).join("")}</ul>
-        <strong style="font-size:12px">Recommendations</strong>
-        <ul>${f.recommendations.map((r) => `<li>${esc(r)}</li>`).join("")}</ul>
-      </details>
     </div>`).join("");
 }
 
@@ -365,29 +370,29 @@ function renderEndpoints(endpoints) {
 
 /* ---------------- About ---------------- */
 $("#aboutContent").innerHTML = `
-  <p><b>RaceLogic GUI</b> is a web front end for the RaceLogic business-logic
-  race-condition scanner. Give it one authorized URL and it runs a seven-module
-  pipeline end to end.</p>
-  <h3>The seven modules</h3>
+  <p><b>RaceLogic</b> is a business-logic race-condition scanner. It takes one
+  authorized URL and runs a seven-module pipeline end to end.</p>
+  <h3>Pipeline</h3>
   <ul>
-    <li><b>1 · Website Crawler</b> — discovers pages, links, forms and JavaScript files.</li>
-    <li><b>2 · API Endpoint Discovery</b> — mines HTML/JS, OpenAPI/Swagger and forms for API routes.</li>
-    <li><b>3 · Authentication Handler</b> — bearer tokens, cookies, CSRF, and login sessions.</li>
-    <li><b>4 · Endpoint Classifier</b> — flags payments, wallet, coupon, stock, booking, order and account operations.</li>
-    <li><b>5 · Race Condition Testing Engine</b> — sequential, concurrent and synchronized single-packet timing.</li>
-    <li><b>6 · Response Analyzer</b> — compares behaviour across timing modes to find race signals.</li>
-    <li><b>7 · Report Generator</b> — findings, evidence, severity, reproduction and recommendations.</li>
+    <li><b>01 Website Crawler</b> &nbsp; pages, links, forms, JavaScript files.</li>
+    <li><b>02 API Discovery</b> &nbsp; HTML/JS mining, OpenAPI/Swagger, forms.</li>
+    <li><b>03 Auth Handler</b> &nbsp; bearer tokens, cookies, CSRF, login sessions.</li>
+    <li><b>04 Classifier</b> &nbsp; payment, wallet, coupon, stock, booking, order, account.</li>
+    <li><b>05 Race Engine</b> &nbsp; sequential, concurrent, single-packet timing.</li>
+    <li><b>06 Analyzer</b> &nbsp; compares behaviour across modes for race signals.</li>
+    <li><b>07 Reporter</b> &nbsp; findings, evidence, severity, reproduction, fixes.</li>
   </ul>
-  <h3>Method</h3>
-  <p>The core signal: a single-use action run under tight (single-packet) timing
-  that succeeds more often than the sequential baseline is the signature of a
-  time-of-check/time-of-use race (<code>CWE-362</code>, <code>CWE-367</code>).</p>
+  <h3>Detection Signal</h3>
+  <p>A single-use action that succeeds more often under tight (single-packet)
+  timing than under the sequential baseline is the signature of a
+  time-of-check / time-of-use race (<code>CWE-362</code>, <code>CWE-367</code>).</p>
   <h3>Safety</h3>
-  <p>Every request is checked against a host allowlist derived from the target,
-  private/metadata ranges are blocked by default, and no scan runs without an
-  explicit authorization affirmation. Detection signals are labelled probable and
-  require manual business-impact verification.</p>
-  <p>Technique reference: James Kettle, “Smashing the state machine”, PortSwigger Research, 2023.</p>`;
+  <p>Every request is checked against a host allowlist derived from the target.
+  Private and metadata ranges are blocked by default. No scan runs without an
+  explicit authorization affirmation. Detection signals are labelled probable
+  and require manual business-impact verification.</p>
+  <h3>Reference</h3>
+  <p>James Kettle, "Smashing the state machine", PortSwigger Research, 2023.</p>`;
 
 /* ---------------- Utilities ---------------- */
 function esc(s) {
@@ -410,10 +415,10 @@ async function healthCheck() {
   try {
     await api("/health");
     $("#serverDot").className = "status-dot ok";
-    $("#serverStatus").textContent = "server online";
+    $("#serverStatus").textContent = "engine online";
   } catch {
     $("#serverDot").className = "status-dot bad";
-    $("#serverStatus").textContent = "server offline";
+    $("#serverStatus").textContent = "engine offline";
   }
 }
 healthCheck();
