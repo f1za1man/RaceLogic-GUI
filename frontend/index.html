@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>RaceLogic — Business-Logic Race Condition Scanner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="/assets/css/styles.css" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26'%3E%E2%9A%A1%3C/text%3E%3C/svg%3E" />
+</head>
+<body>
+  <div class="app">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">⚡</div>
+        <div>
+          <div class="brand-name">RaceLogic</div>
+          <div class="brand-sub">GUI Edition</div>
+        </div>
+      </div>
+      <nav class="nav">
+        <button class="nav-item active" data-view="new">
+          <span class="nav-ico">◎</span> New Scan
+        </button>
+        <button class="nav-item" data-view="list">
+          <span class="nav-ico">▤</span> Target List
+        </button>
+        <button class="nav-item" data-view="history">
+          <span class="nav-ico">◴</span> Scan History
+        </button>
+        <button class="nav-item" data-view="about">
+          <span class="nav-ico">ⓘ</span> About
+        </button>
+      </nav>
+      <div class="sidebar-foot">
+        <div class="status-dot" id="serverDot"></div>
+        <span id="serverStatus">connecting…</span>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <main class="main">
+      <!-- ============ NEW SCAN VIEW ============ -->
+      <section class="view active" id="view-new">
+        <header class="view-head">
+          <h1>New Scan</h1>
+          <p>Give RaceLogic a single URL. It crawls the target, discovers API
+             endpoints, classifies the sensitive ones, and tests them for
+             business-logic race conditions.</p>
+        </header>
+
+        <div class="grid-2">
+          <div class="panel">
+            <h2 class="panel-title">Target</h2>
+            <label class="field">
+              <span>Target URL</span>
+              <input type="url" id="targetUrl" placeholder="https://target.example.com" />
+            </label>
+            <label class="field">
+              <span>Label <em>(optional)</em></span>
+              <input type="text" id="label" placeholder="Juice Shop — coupon test" />
+            </label>
+
+            <h3 class="sub-title">Authentication</h3>
+            <label class="field">
+              <span>Method</span>
+              <select id="authType">
+                <option value="none">None (anonymous)</option>
+                <option value="bearer">Bearer token</option>
+                <option value="cookie">Session cookie</option>
+                <option value="login">Login (email + password)</option>
+              </select>
+            </label>
+            <div class="auth-fields" id="auth-bearer" hidden>
+              <label class="field"><span>Token</span>
+                <input type="text" id="authToken" placeholder="eyJhbGci…" /></label>
+            </div>
+            <div class="auth-fields" id="auth-cookie" hidden>
+              <label class="field"><span>Cookie header</span>
+                <input type="text" id="authCookie" placeholder="session=…; token=…" /></label>
+            </div>
+            <div class="auth-fields" id="auth-login" hidden>
+              <label class="field"><span>Login URL</span>
+                <input type="url" id="loginUrl" placeholder="https://target/rest/user/login" /></label>
+              <div class="row">
+                <label class="field"><span>Username / email</span>
+                  <input type="text" id="loginUser" /></label>
+                <label class="field"><span>Password</span>
+                  <input type="password" id="loginPass" /></label>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h2 class="panel-title">Scan parameters</h2>
+            <div class="row">
+              <label class="field"><span>Concurrency (N)</span>
+                <input type="number" id="concurrency" value="20" min="2" max="100" /></label>
+              <label class="field"><span>Runs per mode</span>
+                <input type="number" id="runs" value="5" min="1" max="20" /></label>
+            </div>
+            <div class="row">
+              <label class="field"><span>Max endpoints to test</span>
+                <input type="number" id="maxEndpoints" value="8" min="1" max="50" /></label>
+              <label class="field"><span>Min sensitivity</span>
+                <input type="number" id="minSensitivity" value="30" min="0" max="100" /></label>
+            </div>
+            <div class="row">
+              <label class="field"><span>Max pages to crawl</span>
+                <input type="number" id="maxPages" value="40" min="1" max="200" /></label>
+              <label class="field"><span>Crawl depth</span>
+                <input type="number" id="maxDepth" value="2" min="0" max="5" /></label>
+            </div>
+
+            <h3 class="sub-title">Timing modes</h3>
+            <div class="chips-select">
+              <label class="chk"><input type="checkbox" class="mode" value="sequential" checked /> Sequential</label>
+              <label class="chk"><input type="checkbox" class="mode" value="concurrent" checked /> Concurrent</label>
+              <label class="chk"><input type="checkbox" class="mode" value="single_packet" checked /> Single-packet</label>
+            </div>
+
+            <label class="chk toggle">
+              <input type="checkbox" id="activeTesting" checked />
+              Active testing (fire state-changing requests). Uncheck for a safe
+              discovery-only pass.
+            </label>
+          </div>
+        </div>
+
+        <div class="panel authorize">
+          <label class="chk authorize-chk">
+            <input type="checkbox" id="authorized" />
+            <span><b>I am authorized to test this target.</b> RaceLogic sends bursts
+            of real, state-changing requests. Only scan systems you own or have
+            explicit written permission to assess. The scope guard restricts all
+            traffic to the target host.</span>
+          </label>
+          <div class="actions">
+            <button class="btn ghost" id="saveTargetBtn">Save to list</button>
+            <button class="btn primary" id="startScanBtn" disabled>Start scan →</button>
+          </div>
+          <div class="form-error" id="newScanError"></div>
+        </div>
+      </section>
+
+      <!-- ============ TARGET LIST VIEW ============ -->
+      <section class="view" id="view-list">
+        <header class="view-head">
+          <h1>Target List</h1>
+          <p>Saved targets you can re-scan with one click. Add entries from the
+             New Scan screen with “Save to list”.</p>
+        </header>
+        <div id="targetList" class="card-list"></div>
+      </section>
+
+      <!-- ============ HISTORY VIEW ============ -->
+      <section class="view" id="view-history">
+        <header class="view-head">
+          <h1>Scan History</h1>
+          <p>Every scan this server has run. Click one to open its live view and
+             results.</p>
+        </header>
+        <div id="historyList" class="card-list"></div>
+      </section>
+
+      <!-- ============ ABOUT VIEW ============ -->
+      <section class="view" id="view-about">
+        <header class="view-head">
+          <h1>About RaceLogic GUI</h1>
+        </header>
+        <div class="panel prose" id="aboutContent"></div>
+      </section>
+
+      <!-- ============ LIVE SCAN VIEW ============ -->
+      <section class="view" id="view-scan">
+        <header class="view-head scan-head">
+          <div>
+            <button class="back" id="backBtn">← Back</button>
+            <h1 id="scanTitle">Scan</h1>
+            <p id="scanTarget" class="mono"></p>
+          </div>
+          <div class="scan-actions">
+            <button class="btn ghost" id="cancelScanBtn" hidden>Cancel</button>
+            <a class="btn ghost" id="dlJson" target="_blank">JSON report</a>
+            <a class="btn ghost" id="dlHtml" target="_blank">HTML report</a>
+          </div>
+        </header>
+
+        <!-- Progress -->
+        <div class="panel">
+          <div class="progress-row">
+            <div class="stage-badge" id="stageBadge">queued</div>
+            <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+            <div class="progress-pct" id="progressPct">0%</div>
+          </div>
+          <div class="pipeline" id="pipeline"></div>
+        </div>
+
+        <!-- Stat cards -->
+        <div class="stat-cards" id="statCards"></div>
+
+        <div class="grid-2 scan-grid">
+          <!-- Findings -->
+          <div class="panel">
+            <h2 class="panel-title">Findings <span class="count" id="findCount">0</span></h2>
+            <div id="findings" class="findings"></div>
+          </div>
+          <!-- Live log -->
+          <div class="panel">
+            <h2 class="panel-title">Live log</h2>
+            <div class="log" id="log"></div>
+          </div>
+        </div>
+
+        <!-- Endpoints -->
+        <div class="panel">
+          <h2 class="panel-title">Discovered endpoints <span class="count" id="epCount">0</span></h2>
+          <div class="table-wrap">
+            <table class="data-table" id="epTable">
+              <thead><tr>
+                <th>Method</th><th>URL</th><th>Category</th>
+                <th>Sensitivity</th><th>State</th><th>Source</th>
+              </tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Toasts -->
+  <div class="toasts" id="toasts"></div>
+
+  <script src="/assets/js/app.js"></script>
+</body>
+</html>

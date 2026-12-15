@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+**/.venv/
+.pytest_cache/
+
+# Runtime scan data (keep the folder, not its contents)
+data/scans/*.json
+data/targets.json
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Secrets
+.env
+.env.*
