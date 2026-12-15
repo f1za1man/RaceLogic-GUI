@@ -142,13 +142,21 @@ def _severity_for(category: Category, confirmed_strength: int) -> Severity:
     return "medium" if confirmed_strength >= 2 else "low"
 
 
+_SEV_RANK = {"critical": 0, "high": 1, "medium": 2, "low": 3, "info": 4}
+
+
+def _cap_severity(sev: Severity, floor: Severity) -> Severity:
+    """Return `sev`, but no more severe than `floor` (e.g. cap a GET at medium)."""
+    return sev if _SEV_RANK[sev] >= _SEV_RANK[floor] else floor
+
+
 def analyze(test: EndpointTest) -> Optional[Finding]:
     ep = test.endpoint
     seq = _mode_stats(test, "sequential")
     con = _mode_stats(test, "concurrent")
     sp = _mode_stats(test, "single_packet")
 
-    baseline = seq.get("max_success", 1) if seq.get("present") else 1
+    baseline = seq.get("max_success") if seq.get("present") else None
     concurrent_modes = [m for m in (con, sp) if m.get("present")]
     if not concurrent_modes:
         return None
@@ -158,11 +166,19 @@ def analyze(test: EndpointTest) -> Optional[Finding]:
     any_duplicate_ids = any(m["max_distinct_ids"] > 1 for m in concurrent_modes)
     any_negative = any(m["negative_state"] for m in concurrent_modes)
 
-    # Decide whether this is a signal.
-    beats_baseline = best_concurrent > baseline
-    single_use_breach = any_over_one and best_concurrent > 1
+    # A credible race signal needs a *working single-use baseline*: the endpoint
+    # must accept at least one request successfully in isolation. A baseline of 0
+    # (or no sequential run at all) means the "successes" seen under concurrency
+    # are not comparable - on live sites that is almost always CDN / anti-bot /
+    # rate-limiter noise, not a race window - so no finding is raised.
+    has_baseline = baseline is not None and baseline >= 1
 
-    if not (beats_baseline or single_use_breach or any_duplicate_ids or any_negative):
+    beats_baseline = has_baseline and best_concurrent > baseline
+    single_use_breach = has_baseline and baseline == 1 and any_over_one and best_concurrent > 1
+    dup_signal = has_baseline and any_duplicate_ids
+    neg_signal = has_baseline and any_negative
+
+    if not (beats_baseline or single_use_breach or dup_signal or neg_signal):
         return None
 
     # Confidence + strength.
@@ -180,21 +196,26 @@ def analyze(test: EndpointTest) -> Optional[Finding]:
             f"At least one concurrent batch accepted {best_concurrent} identical "
             f"requests where a single-use action should allow one."
         )
-    if any_duplicate_ids:
+    if dup_signal:
         strength += 1
         evidence.append("Multiple distinct resource IDs were created from one intended action.")
-    if any_negative:
+    if neg_signal:
         strength += 1
         evidence.append("A balance/stock field went negative under concurrency (over-spend/oversell).")
 
-    if strength >= 2 and beats_baseline:
-        confidence = "probable"
-    elif strength >= 1 and beats_baseline:
-        confidence = "probable"
-    else:
-        confidence = "possible"
-
+    confidence = "probable" if (strength >= 1 and beats_baseline) else "possible"
     severity = _severity_for(ep.category, strength)
+
+    # GET endpoints are almost always read-only status / polling routes; a genuine
+    # state-changing race on a GET is unusual. Treat any GET signal as low
+    # confidence and cap its severity so it can never surface as critical/high.
+    if ep.method == "GET":
+        confidence = "possible"
+        severity = _cap_severity(severity, "medium")
+        evidence.append(
+            "GET endpoint: typically read-only. Confirm this request actually "
+            "changes state on the server before treating the signal as a real race."
+        )
 
     # The single-packet advantage note.
     if sp.get("present") and con.get("present"):
@@ -215,10 +236,10 @@ def analyze(test: EndpointTest) -> Optional[Finding]:
 
     title = f"Possible {ep.category} race condition on {ep.method} {_short(ep.url)}"
     summary = (
-        f"Sending {test.batches[0].concurrency} identical requests under tight timing "
-        f"accepted more successful actions ({best_concurrent}) than the sequential "
-        f"baseline ({baseline}). This is the signature of a time-of-check/time-of-use "
-        f"race in a single-use {ep.category} operation."
+        f"Under tight timing, {best_concurrent} identical requests were accepted "
+        f"versus {baseline} for the sequential baseline. This pattern can indicate a "
+        f"time-of-check/time-of-use race in a single-use {ep.category} operation and "
+        f"should be confirmed manually before it is treated as a real finding."
     )
 
     return Finding(
