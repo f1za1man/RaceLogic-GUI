@@ -61,10 +61,20 @@ $("#authType").addEventListener("change", (e) => {
   );
 });
 
-/* ---------------- Authorize gate ---------------- */
-$("#authorized").addEventListener("change", (e) => {
-  $("#startScanBtn").disabled = !e.target.checked;
-});
+/* ---------------- Authorize gate ----------------
+   Authorization is required only for active testing (which fires real
+   state-changing requests). A discovery-only scan needs no affirmation. */
+function updateGate() {
+  const active = $("#activeTesting").checked;
+  const authorized = $("#authorized").checked;
+  // In discovery-only mode the authorization row is not required.
+  $("#authorizeRow").hidden = !active;
+  $("#discoveryNote").hidden = active;
+  $("#startScanBtn").disabled = active && !authorized;
+}
+$("#authorized").addEventListener("change", updateGate);
+$("#activeTesting").addEventListener("change", updateGate);
+updateGate();
 
 /* ---------------- Build config from form ---------------- */
 function readConfig() {

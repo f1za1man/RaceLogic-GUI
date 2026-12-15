@@ -97,9 +97,10 @@ class Scanner:
     def run(self) -> None:
         cfg = self.job.config
         try:
-            if not cfg.authorized:
+            if cfg.active_testing and not cfg.authorized:
                 raise ValueError(
-                    "Authorization not confirmed. Tick the authorization box to scan this target."
+                    "Active testing requires authorization. Tick the authorization box, "
+                    "or switch off active testing for a discovery-only scan."
                 )
 
             guard = ScopeGuard.for_target(cfg.target_url, cfg.extra_hosts)

@@ -38,9 +38,14 @@ app = FastAPI(title="RaceLogic GUI", version="1.0", docs_url="/api/docs")
 def create_scan(config: ScanConfig):
     if not config.target_url.startswith(("http://", "https://")):
         raise HTTPException(400, "target_url must start with http:// or https://")
-    if not config.authorized:
+    # Authorization is required only for active testing, which fires real
+    # state-changing requests. Discovery-only scans (active_testing = false) are
+    # read-only reconnaissance and do not require the affirmation.
+    if config.active_testing and not config.authorized:
         raise HTTPException(
-            403, "Authorization not confirmed. You must confirm you are authorized to test this target."
+            403,
+            "Active testing requires authorization. Confirm you are authorized to "
+            "test this target, or switch off active testing for a discovery-only scan.",
         )
     job = store.create_job(config)
     store.start_job(job)

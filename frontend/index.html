@@ -129,13 +129,17 @@
         </div>
 
         <div class="panel authorize">
-          <label class="chk authorize-chk">
+          <label class="chk authorize-chk" id="authorizeRow">
             <input type="checkbox" id="authorized" />
-            <span><b>I am authorized to test this target.</b> RaceLogic sends bursts
-            of real, state-changing requests. Only scan systems you own or have
-            explicit written permission to assess. The scope guard restricts all
-            traffic to the target host.</span>
+            <span><b>I am authorized to test this target.</b> Active testing sends
+            bursts of real, state-changing requests. Only scan systems you own or
+            have explicit written permission to assess. Required for active testing;
+            not needed for a discovery-only scan.</span>
           </label>
+          <div class="authorize-note" id="discoveryNote" hidden>
+            Discovery-only mode: crawl, API discovery and classification only. No
+            state-changing requests are sent, so no authorization is required.
+          </div>
           <div class="actions">
             <button class="btn ghost" id="saveTargetBtn">Save to list</button>
             <button class="btn primary" id="startScanBtn" disabled>Start scan →</button>
